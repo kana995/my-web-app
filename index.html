@@ -201,9 +201,8 @@
         </div>
         <div>
           <h1 class="text-sm sm:text-base font-bold text-slate-800 leading-tight">K-치얼업 메이트 기획 활동지</h1>
-          <div class="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5">
-            <span id="save-dot" class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
-            <span id="save-status">자동 저장됨 (브라우저 보관)</span>
+          <div class="text-xs text-slate-500 mt-0.5">
+            작성 후 상단 버튼으로 이미지를 다운로드하세요 (별도 저장 안 됨)
           </div>
         </div>
       </div>
@@ -650,11 +649,6 @@
 
   <script>
     (function () {
-      const STORAGE_KEY = 'k_cheerup_mate_worksheet_v1';
-      const saveStatusEl = document.getElementById('save-status');
-      const saveDotEl = document.getElementById('save-dot');
-      let saveTimer = null;
-
       // Show non-blocking toast notification
       function showToast(message) {
         const toastBox = document.getElementById('toast-box');
@@ -686,74 +680,15 @@
         }
       }
 
-      // Save all worksheet fields to localStorage
-      function saveToLocalStorage() {
-        try {
-          const data = {};
-          document.querySelectorAll('[data-field]').forEach((el) => {
-            data[el.getAttribute('data-field')] = el.value;
-          });
-          document.querySelectorAll('[data-toggle]').forEach((btn) => {
-            data[btn.getAttribute('data-toggle')] = btn.getAttribute('data-state') || '';
-          });
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-
-          // Update status indicator
-          saveDotEl.classList.remove('bg-amber-400');
-          saveDotEl.classList.add('bg-emerald-500');
-          saveStatusEl.textContent = '자동 저장됨 (브라우저 보관)';
-        } catch (err) {
-          console.error('LocalStorage save failed:', err);
-        }
-      }
-
-      function triggerAutoSave() {
-        saveDotEl.classList.remove('bg-emerald-500');
-        saveDotEl.classList.add('bg-amber-400');
-        saveStatusEl.textContent = '저장 중...';
-        clearTimeout(saveTimer);
-        saveTimer = setTimeout(saveToLocalStorage, 250);
-      }
-
-      // Restore saved data on load
-      function loadFromLocalStorage() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (!raw) return;
-          const data = JSON.parse(raw);
-
-          document.querySelectorAll('[data-field]').forEach((el) => {
-            const key = el.getAttribute('data-field');
-            if (Object.prototype.hasOwnProperty.call(data, key)) {
-              el.value = data[key];
-            }
-          });
-
-          document.querySelectorAll('[data-toggle]').forEach((btn) => {
-            const key = btn.getAttribute('data-toggle');
-            if (Object.prototype.hasOwnProperty.call(data, key)) {
-              applyToggleState(btn, data[key]);
-            }
-          });
-        } catch (err) {
-          console.error('LocalStorage load failed:', err);
-        }
-      }
-
-      // Initialize inputs, textareas, and toggle buttons
+      // Initialize inputs, textareas, and toggle buttons (stateless)
       function initWorksheet() {
-        loadFromLocalStorage();
-
         // Inputs & Textareas
         document.querySelectorAll('[data-field]').forEach((el) => {
           if (el.tagName === 'TEXTAREA') {
             autoResizeTextarea(el);
             el.addEventListener('input', () => {
               autoResizeTextarea(el);
-              triggerAutoSave();
             });
-          } else {
-            el.addEventListener('input', triggerAutoSave);
           }
         });
 
@@ -763,7 +698,6 @@
             const current = btn.getAttribute('data-state') || '';
             const next = current === '' ? 'O' : current === 'O' ? 'X' : '';
             applyToggleState(btn, next);
-            triggerAutoSave();
           });
         });
 
@@ -788,9 +722,6 @@
         downloadLabel.textContent = '이미지 생성 중...';
 
         try {
-          // Ensure latest data is saved
-          saveToLocalStorage();
-
           const canvas = await html2canvas(worksheetEl, {
             scale: 2,
             useCORS: true,
@@ -869,7 +800,6 @@
       });
 
       document.getElementById('modal-confirm').addEventListener('click', () => {
-        localStorage.removeItem(STORAGE_KEY);
         document.querySelectorAll('[data-field]').forEach((el) => {
           el.value = '';
           if (el.tagName === 'TEXTAREA') {
@@ -880,7 +810,6 @@
           const defaultState = btn.getAttribute('data-toggle') === 'p1_use' ? 'O' : '';
           applyToggleState(btn, defaultState);
         });
-        saveToLocalStorage();
         resetModal.classList.add('hidden');
         resetModal.classList.remove('flex');
         showToast('모든 입력 내용이 초기화되었습니다.');
